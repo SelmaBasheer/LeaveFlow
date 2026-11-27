@@ -361,3 +361,41 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ==========================================
+# LeaveFlow - Additional ignore rules
+# ==========================================
+
+# React / Vite build outputs
+dist/
+dist-ssr/
+.vite/
+coverage/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local application configuration
+appsettings.Local.json
+appsettings.*.Local.json
+
+# Husky generated files
+.husky/_/
+
+# ESLint cache
+.eslintcache
+
+# npm debug logs
+npm-debug.log*
+
+# Keycloak local data
+keycloak-data/
+
+# SQL Server backups
+*.bak
+
+# Operating system files
+.DS_Store
+Thumbs.db
