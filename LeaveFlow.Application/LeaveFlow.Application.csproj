@@ -8,4 +8,11 @@
     <ItemGroup>
         <ProjectReference Include="..\LeaveFlow.Domain\LeaveFlow.Domain.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference
+            Include="Microsoft.Extensions.DependencyInjection.Abstractions"
+            Version="10.0.10"
+        />
+    </ItemGroup>
 </Project>
