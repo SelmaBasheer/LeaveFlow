@@ -1,0 +1,9 @@
+echo "Running pre-commit checks..."
+
+echo "Checking C# formatting..."
+dotnet csharpier check . || exit 1
+
+echo "Checking .NET build..."
+dotnet build --nologo || exit 1
+
+echo "All pre-commit checks passed."

@@ -1,10 +1,10 @@
 <Solution>
-  <Folder Name="/Solution Items/">
-    <File Path=".editorconfig" />
-    <File Path="Directory.Build.props" />
-  </Folder>
-  <Project Path="LeaveFlow.API/LeaveFlow.API.csproj" />
-  <Project Path="LeaveFlow.Application/LeaveFlow.Application.csproj" />
-  <Project Path="LeaveFlow.Domain/LeaveFlow.Domain.csproj" />
-  <Project Path="LeaveFlow.Infrastructure/LeaveFlow.Infrastructure.csproj" />
+    <Folder Name="/Solution Items/">
+        <File Path=".editorconfig" />
+        <File Path="Directory.Build.props" />
+    </Folder>
+    <Project Path="LeaveFlow.API/LeaveFlow.API.csproj" />
+    <Project Path="LeaveFlow.Application/LeaveFlow.Application.csproj" />
+    <Project Path="LeaveFlow.Domain/LeaveFlow.Domain.csproj" />
+    <Project Path="LeaveFlow.Infrastructure/LeaveFlow.Infrastructure.csproj" />
 </Solution>
