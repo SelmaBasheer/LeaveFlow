@@ -382,3 +382,7 @@ dotnet_diagnostic.CA1000.severity = none
 [**/Persistence/Migrations/*.cs]
 dotnet_diagnostic.IDE0161.severity = none
 dotnet_diagnostic.CA1861.severity = none
+
+# Standard logging in global exception handler
+[**/ExceptionHandlers/GlobalExceptionHandler.cs]
+dotnet_diagnostic.CA1848.severity = none
