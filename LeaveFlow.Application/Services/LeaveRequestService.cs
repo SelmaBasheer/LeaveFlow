@@ -1,3 +1,4 @@
+using System.Data;
 using LeaveFlow.Application.Constants;
 using LeaveFlow.Application.DTOs.LeaveRequests;
 using LeaveFlow.Application.Errors;
@@ -82,6 +83,11 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result<LeaveRequestResponse>.Failure(LeaveTypeErrors.NotFound);
         }
 
+        await using var transaction = await _unitOfWork.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken
+        );
+
         var hasOverlappingLeave = await _leaveRequestRepository.HasOverlappingLeaveAsync(
             employee.Id,
             request.StartDate,
@@ -99,6 +105,8 @@ public sealed class LeaveRequestService : ILeaveRequestService
         await _leaveRequestRepository.AddAsync(leaveRequest, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         var response = new LeaveRequestResponse(
             leaveRequest.Id,

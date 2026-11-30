@@ -22,6 +22,8 @@ public class Employee
     public DateTime CreatedAt { get; private set; }
 
     // Navigation properties
+    // Self-referencing relationship
+    // An employee's manager is also an employee
     public Employee? Manager { get; private set; }
 
     public ICollection<Employee> TeamMembers { get; private set; } = new List<Employee>();
