@@ -267,8 +267,7 @@ namespace LeaveFlow.Infrastructure.Migrations
                     Role = table.Column<string>(
                         type: "nvarchar(20)",
                         maxLength: 20,
-                        nullable: false,
-                        defaultValue: "Employee"
+                        nullable: false
                     ),
                     ManagerId = table.Column<int>(type: "int", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false),

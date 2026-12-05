@@ -34,12 +34,7 @@ public sealed class EmployeeConfiguration : IEntityTypeConfiguration<Employee>
         builder.Property(x => x.Email).IsRequired().HasMaxLength(DomainConstants.MaxEmailLength);
 
         // Stored as text (Employee, Manager, Admin) so the database stays readable.
-        builder
-            .Property(x => x.Role)
-            .IsRequired()
-            .HasConversion<string>()
-            .HasMaxLength(20)
-            .HasDefaultValue(EmployeeRole.Employee);
+        builder.Property(e => e.Role).HasConversion<string>().HasMaxLength(20);
 
         builder.Property(x => x.CreatedAt).IsRequired();
 

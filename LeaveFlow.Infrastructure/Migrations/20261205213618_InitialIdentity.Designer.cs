@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace LeaveFlow.Infrastructure.Migrations
 {
     [DbContext(typeof(LeaveFlowDbContext))]
-    [Migration("20261205194609_InitialIdentity")]
+    [Migration("20261205213618_InitialIdentity")]
     partial class InitialIdentity
     {
         /// <inheritdoc />
@@ -61,10 +61,8 @@ namespace LeaveFlow.Infrastructure.Migrations
 
                     b.Property<string>("Role")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Employee");
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 

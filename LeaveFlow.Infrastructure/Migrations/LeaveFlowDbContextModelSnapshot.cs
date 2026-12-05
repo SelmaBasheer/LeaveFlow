@@ -58,10 +58,8 @@ namespace LeaveFlow.Infrastructure.Migrations
 
                     b.Property<string>("Role")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Employee");
+                        .HasColumnType("nvarchar(20)");
 
                     b.HasKey("Id");
 
