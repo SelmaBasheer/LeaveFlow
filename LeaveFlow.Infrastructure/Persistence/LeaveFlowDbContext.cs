@@ -1,12 +1,15 @@
 using System.Data;
 using LeaveFlow.Application.Interfaces.Repositories;
 using LeaveFlow.Domain.Entities;
+using LeaveFlow.Infrastructure.Identity;
 using LeaveFlow.Infrastructure.Persistence.Seed;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace LeaveFlow.Infrastructure.Persistence;
 
-public sealed class LeaveFlowDbContext : DbContext, IUnitOfWork
+// IdentityDbContext adds the sign-in tables (users, roles, claims) alongside the leave tables.
+public sealed class LeaveFlowDbContext : IdentityDbContext<ApplicationUser>, IUnitOfWork
 {
     public LeaveFlowDbContext(DbContextOptions<LeaveFlowDbContext> options)
         : base(options) { }
@@ -27,12 +30,13 @@ public sealed class LeaveFlowDbContext : DbContext, IUnitOfWork
         return new UnitOfWorkTransaction(transaction);
     }
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    protected override void OnModelCreating(ModelBuilder builder)
     {
-        base.OnModelCreating(modelBuilder);
+        // Identity's own table mapping must be created first, before our configurations.
+        base.OnModelCreating(builder);
 
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(LeaveFlowDbContext).Assembly);
+        builder.ApplyConfigurationsFromAssembly(typeof(LeaveFlowDbContext).Assembly);
 
-        LeaveTypeSeed.Seed(modelBuilder);
+        LeaveTypeSeed.Seed(builder);
     }
 }

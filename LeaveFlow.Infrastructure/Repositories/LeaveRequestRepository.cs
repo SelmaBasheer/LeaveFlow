@@ -55,6 +55,57 @@ public sealed class LeaveRequestRepository : ILeaveRequestRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<LeaveRequest>> GetOverlappingAsync(
+        IReadOnlyCollection<int>? employeeIds,
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var query = _context
+            .LeaveRequests.AsNoTracking()
+            .Include(x => x.Employee)
+            .Include(x => x.LeaveType)
+            .Include(x => x.ReviewedBy)
+            .Where(x => x.StartDate <= toDate && x.EndDate >= fromDate);
+
+        if (employeeIds is not null)
+        {
+            var ids = employeeIds.ToArray();
+
+            query = query.Where(x => ids.Contains(x.EmployeeId));
+        }
+
+        return await query.OrderByDescending(x => x.StartDate).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<LeaveRequest>> GetActiveInYearAsync(
+        IReadOnlyCollection<int>? employeeIds,
+        int year,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var yearStart = new DateOnly(year, 1, 1);
+        var yearEnd = new DateOnly(year, 12, 31);
+
+        var query = _context
+            .LeaveRequests.AsNoTracking()
+            .Where(x =>
+                (x.Status == LeaveStatus.Pending || x.Status == LeaveStatus.Approved)
+                && x.StartDate >= yearStart
+                && x.StartDate <= yearEnd
+            );
+
+        if (employeeIds is not null)
+        {
+            var ids = employeeIds.ToArray();
+
+            query = query.Where(x => ids.Contains(x.EmployeeId));
+        }
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> HasOverlappingLeaveAsync(
         int employeeId,
         DateOnly startDate,

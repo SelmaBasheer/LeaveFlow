@@ -36,16 +36,13 @@ public sealed class CurrentEmployeeService : ICurrentEmployeeService
             return Result<Employee>.Failure(AuthenticationErrors.InvalidUserIdentity);
         }
 
-        var employee = await _employeeRepository.GetByKeycloakUserIdAsync(
+        var employee = await _employeeRepository.GetByIdentityUserIdAsync(
             userId,
             cancellationToken
         );
 
-        if (employee is null)
-        {
-            return Result<Employee>.Failure(AuthenticationErrors.EmployeeNotRegistered);
-        }
-
-        return Result<Employee>.Success(employee);
+        return employee is null
+            ? Result<Employee>.Failure(AuthenticationErrors.EmployeeNotRegistered)
+            : Result<Employee>.Success(employee);
     }
 }

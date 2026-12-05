@@ -6,11 +6,16 @@ public static class DomainConstants
     public const int MaxFirstNameLength = 100;
     public const int MaxLastNameLength = 100;
     public const int MaxEmailLength = 256;
-    public const int MaxKeycloakUserIdLength = 100;
+
+    // ASP.NET Core Identity user IDs are strings. 450 matches the default SQL Server column size.
+    public const int MaxIdentityUserIdLength = 450;
 
     // Leave type constraints
     public const int MaxLeaveTypeNameLength = 100;
     public const int MaxLeaveTypeDescriptionLength = 500;
+
+    // Upper bound for any day-based limit on a leave type (one leap year).
+    public const int MaxLeaveDaysLimit = 366;
 
     // Leave request constraints
     public const int MaxLeaveReasonLength = 500;

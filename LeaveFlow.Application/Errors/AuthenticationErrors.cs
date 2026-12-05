@@ -23,4 +23,30 @@ public static class AuthenticationErrors
         "Authentication.InsufficientPermissions",
         "You do not have permission to perform this operation."
     );
+
+    // Deliberately vague: the same message whether the email or the password is wrong.
+    public static readonly Error InvalidCredentials = Error.Unauthorized(
+        "Authentication.InvalidCredentials",
+        "The email or password is incorrect."
+    );
+
+    public static readonly Error InvalidCurrentPassword = Error.Validation(
+        "Authentication.InvalidCurrentPassword",
+        "The current password is incorrect."
+    );
+
+    public static readonly Error PasswordRequired = Error.Validation(
+        "Authentication.PasswordRequired",
+        "A new password is required."
+    );
+
+    public static readonly Error WeakPassword = Error.Validation(
+        "Authentication.WeakPassword",
+        "The password does not meet the password rules."
+    );
+
+    public static readonly Error BootstrapPasswordMissing = Error.Validation(
+        "Authentication.BootstrapPasswordMissing",
+        "Bootstrap:AdminPassword must be set before the first administrator can be created."
+    );
 }
