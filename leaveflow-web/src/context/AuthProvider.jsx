@@ -1,80 +1,46 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import AuthContext from './AuthContext';
-import keycloak from '../auth/keycloak';
-
-let initializationPromise;
-
-function initializeKeycloak() {
-  if (!initializationPromise) {
-    initializationPromise = keycloak.init({
-      onLoad: 'login-required',
-      pkceMethod: 'S256',
-      checkLoginIframe: false,
-    });
-  }
-
-  return initializationPromise;
-}
+import { changePassword as changePasswordRequest, login as loginRequest } from '../api/authApi';
+import { clearSession, getStoredSession, storeSession } from '../auth/session';
 
 export default function AuthProvider({ children }) {
-  const [authState, setAuthState] = useState({
-    initialized: false,
-    isAuthenticated: false,
-    user: null,
-    error: null,
-  });
+  const [session, setSession] = useState(() => getStoredSession());
 
-  useEffect(() => {
-    let active = true;
-
-    initializeKeycloak()
-      .then((authenticated) => {
-        if (!active) return;
-
-        setAuthState({
-          initialized: true,
-          isAuthenticated: authenticated,
-          user: authenticated ? keycloak.tokenParsed : null,
-          error: null,
-        });
-      })
-      .catch((error) => {
-        if (!active) return;
-
-        console.error('Authentication initialization failed:', error);
-
-        setAuthState({
-          initialized: true,
-          isAuthenticated: false,
-          user: null,
-          error: 'Unable to connect to the authentication server.',
-        });
-      });
-
-    return () => {
-      active = false;
-    };
+  const login = useCallback(async (email, password) => {
+    const result = await loginRequest(email, password);
+    storeSession(result);
+    setSession(result);
+    return result;
   }, []);
 
-  const login = () => keycloak.login();
+  const logout = useCallback(() => {
+    clearSession();
+    setSession(null);
+  }, []);
 
-  const logout = () =>
-    keycloak.logout({
-      redirectUri: window.location.origin,
-    });
+  const changePassword = useCallback(
+    async (currentPassword, newPassword) => {
+      await changePasswordRequest(currentPassword, newPassword);
 
-  const hasRole = (role) => keycloak.hasRealmRole(role);
-
-  return (
-    <AuthContext.Provider
-      value={{
-        ...authState,
-        login,
-        logout,
-        hasRole,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
+      const updated = { ...session, mustChangePassword: false };
+      storeSession(updated);
+      setSession(updated);
+    },
+    [session],
   );
+
+  const value = useMemo(
+    () => ({
+      isAuthenticated: Boolean(session),
+      user: session,
+      mustChangePassword: Boolean(session?.mustChangePassword),
+      login,
+      logout,
+      changePassword,
+      hasRole: (role) => session?.role === role,
+    }),
+    [session, login, logout, changePassword],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

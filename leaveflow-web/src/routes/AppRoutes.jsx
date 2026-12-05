@@ -2,6 +2,8 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DashboardPage from '../pages/DashboardPage';
+import LoginPage from '../pages/LoginPage';
+import ChangePasswordPage from '../pages/ChangePasswordPage';
 import UnauthorizedPage from '../pages/UnauthorizedPage';
 import ApplyLeavePage from '../pages/ApplyLeavePage';
 import MyLeavesPage from '../pages/MyLeavesPage';
@@ -11,31 +13,33 @@ import ReportsPage from '../pages/ReportsPage';
 import { ROLES } from '../constants/roles';
 
 export default function AppRoutes() {
-  return (
-    <Routes>
-      <Route element={<ProtectedRoute />}>
-        <Route element={<DashboardLayout />}>
-          <Route index element={<DashboardPage />} />
+    return (
+        <Routes>
+            <Route path="login" element={<LoginPage />} />
 
-          <Route element={<ProtectedRoute allowedRoles={[ROLES.EMPLOYEE]} />}>
-            <Route path="apply-leave" element={<ApplyLeavePage />} />
+            <Route element={<ProtectedRoute />}>
+                <Route path="change-password" element={<ChangePasswordPage />} />
 
-            <Route path="my-leaves" element={<MyLeavesPage />} />
-          </Route>
+                <Route element={<DashboardLayout />}>
+                    <Route index element={<DashboardPage />} />
 
-          <Route element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]} />}>
-            <Route path="team-leaves" element={<TeamLeavesPage />} />
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.EMPLOYEE]} />}>
+                        <Route path="apply-leave" element={<ApplyLeavePage />} />
+                        <Route path="my-leaves" element={<MyLeavesPage />} />
+                    </Route>
 
-            <Route path="team-members" element={<TeamMembersPage />} />
-          </Route>
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]} />}>
+                        <Route path="team-leaves" element={<TeamLeavesPage />} />
+                        <Route path="team-members" element={<TeamMembersPage />} />
+                    </Route>
 
-          <Route path="reports" element={<ReportsPage />} />
-        </Route>
+                    <Route path="reports" element={<ReportsPage />} />
+                </Route>
 
-        <Route path="unauthorized" element={<UnauthorizedPage />} />
-      </Route>
+                <Route path="unauthorized" element={<UnauthorizedPage />} />
+            </Route>
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
+            <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+    );
 }

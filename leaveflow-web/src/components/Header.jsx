@@ -5,10 +5,9 @@ import { ROLES } from '../constants/roles';
 export default function Header({ onMenuClick }) {
   const { user, hasRole } = useAuth();
 
-  const role = hasRole(ROLES.MANAGER) ? 'Manager' : 'Employee';
-
+  const role = hasRole(ROLES.ADMIN) ? 'Admin' : hasRole(ROLES.MANAGER) ? 'Manager' : 'Employee';
   const initials =
-    `${user?.given_name?.[0] ?? ''}${user?.family_name?.[0] ?? ''}`.toUpperCase() || 'U';
+    `${user?.firstName?.[0] ?? ''}${user?.lastName?.[0] ?? ''}`.toUpperCase() || 'U';
 
   return (
     <header
@@ -35,7 +34,7 @@ export default function Header({ onMenuClick }) {
       <div className="flex items-center gap-3">
         <div className="hidden text-right sm:block">
           <p className="text-sm font-semibold text-slate-800">
-            {user?.given_name} {user?.family_name}
+            {user?.firstName} {user?.lastName}
           </p>
 
           <p className="text-xs text-slate-500">{role}</p>

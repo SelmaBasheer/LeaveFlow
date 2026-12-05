@@ -134,7 +134,7 @@ export default function ManagerDashboard() {
           <h1 className="text-2xl font-semibold text-slate-800">Manager Dashboard</h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Welcome back, {user?.given_name ?? 'Manager'}. Here is your team's leave overview.
+            Welcome back, {user?.firstName ?? 'Manager'}. Here is your team's leave overview.
           </p>
         </div>
 

@@ -94,7 +94,7 @@ export default function EmployeeDashboard() {
           <h1 className="text-2xl font-semibold text-slate-800">Dashboard</h1>
 
           <p className="mt-1 text-sm text-slate-500">
-            Welcome back, {user?.given_name ?? 'Employee'}. Here is your personal leave overview.
+            Welcome back, {user?.firstName ?? 'Employee'}. Here is your personal leave overview.
           </p>
         </div>
 

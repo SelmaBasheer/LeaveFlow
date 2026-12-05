@@ -1,5 +1,5 @@
 import axios from 'axios';
-import keycloak from '../auth/keycloak';
+import { clearSession, getAccessToken } from '../auth/session';
 
 const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -9,21 +9,26 @@ const axiosInstance = axios.create({
   timeout: 15000,
 });
 
-axiosInstance.interceptors.request.use(async (config) => {
-  if (!keycloak.authenticated) {
-    throw new Error('Authentication is required.');
+axiosInstance.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
   }
-
-  try {
-    await keycloak.updateToken(30);
-  } catch (error) {
-    await keycloak.login();
-    throw error;
-  }
-
-  config.headers.Authorization = `Bearer ${keycloak.token}`;
-
   return config;
 });
+
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const isLoginCall = error.config?.url?.endsWith('/auth/login');
+
+    if (error.response?.status === 401 && !isLoginCall) {
+      clearSession();
+      window.location.assign('/login');
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 export default axiosInstance;

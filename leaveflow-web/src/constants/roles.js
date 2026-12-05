@@ -1,4 +1,5 @@
 export const ROLES = Object.freeze({
-  EMPLOYEE: 'employee',
-  MANAGER: 'manager',
+  EMPLOYEE: 'Employee',
+  MANAGER: 'Manager',
+  ADMIN: 'Admin',
 });
