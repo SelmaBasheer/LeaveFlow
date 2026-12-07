@@ -11,6 +11,7 @@ import DataTable from '../components/ui/DataTable';
 import StatusBadge from '../components/ui/StatusBadge';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
 import ErrorMessage from '../components/ui/ErrorMessage';
+import LeaveBalanceCards from '../components/LeaveBalanceCards';
 
 const FILTERS = ['All', LEAVE_STATUS.PENDING, LEAVE_STATUS.APPROVED, LEAVE_STATUS.REJECTED];
 
@@ -146,6 +147,8 @@ export default function MyLeavesPage() {
         </Button>
       </div>
 
+      <LeaveBalanceCards />
+
       {successMessage && (
         <div
           role="status"
@@ -170,10 +173,9 @@ export default function MyLeavesPage() {
             onClick={() => changeFilter(value)}
             aria-pressed={filter === value}
             className={`rounded-full border px-4 py-1.5 text-sm
-              transition-colors ${
-                filter === value
-                  ? 'border-sky-700 bg-sky-700 text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+              transition-colors ${filter === value
+                ? 'border-sky-700 bg-sky-700 text-white'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
               }`}
           >
             {value}

@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Users,
   CalendarCheck,
+  CalendarDays,
   ChartNoAxesCombined,
   UserPlus,
 } from 'lucide-react';
@@ -17,22 +18,28 @@ export const NAVIGATION_ITEMS = [
     icon: LayoutDashboard,
   },
   {
+    label: 'Calendar',
+    path: '/calendar',
+    icon: CalendarDays,
+    roles: [ROLES.EMPLOYEE, ROLES.MANAGER, ROLES.ADMIN],
+  },
+  {
     label: 'Apply Leave',
     path: '/apply-leave',
     icon: CalendarPlus,
-    roles: [ROLES.EMPLOYEE],
+    roles: [ROLES.EMPLOYEE, ROLES.MANAGER],
   },
   {
     label: 'My Leaves',
     path: '/my-leaves',
     icon: ClipboardList,
-    roles: [ROLES.EMPLOYEE],
+    roles: [ROLES.EMPLOYEE, ROLES.MANAGER],
   },
   {
     label: 'Team Requests',
     path: '/team-leaves',
     icon: CalendarCheck,
-    roles: [ROLES.MANAGER],
+    roles: [ROLES.MANAGER, ROLES.ADMIN],
   },
   {
     label: 'Team Members',

@@ -12,6 +12,7 @@ import TeamLeavesPage from '../pages/TeamLeavesPage';
 import TeamMembersPage from '../pages/TeamMembersPage';
 import ReportsPage from '../pages/ReportsPage';
 import PeoplePage from '../pages/PeoplePage';
+import CalendarPage from '../pages/CalendarPage';
 import { ROLES } from '../constants/roles';
 
 export default function AppRoutes() {
@@ -26,13 +27,18 @@ export default function AppRoutes() {
                 <Route element={<DashboardLayout />}>
                     <Route index element={<DashboardPage />} />
 
-                    <Route element={<ProtectedRoute allowedRoles={[ROLES.EMPLOYEE]} />}>
+                    <Route
+                        element={<ProtectedRoute allowedRoles={[ROLES.EMPLOYEE, ROLES.MANAGER]} />}
+                    >
                         <Route path="apply-leave" element={<ApplyLeavePage />} />
                         <Route path="my-leaves" element={<MyLeavesPage />} />
                     </Route>
 
-                    <Route element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]} />}>
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.MANAGER, ROLES.ADMIN]} />}>
                         <Route path="team-leaves" element={<TeamLeavesPage />} />
+                    </Route>
+
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]} />}>
                         <Route path="team-members" element={<TeamMembersPage />} />
                     </Route>
 
@@ -41,6 +47,7 @@ export default function AppRoutes() {
                     </Route>
 
                     <Route path="reports" element={<ReportsPage />} />
+                    <Route path="calendar" element={<CalendarPage />} />
                 </Route>
 
                 <Route path="unauthorized" element={<UnauthorizedPage />} />
