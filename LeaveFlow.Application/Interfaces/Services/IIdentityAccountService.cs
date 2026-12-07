@@ -6,15 +6,30 @@ namespace LeaveFlow.Application.Interfaces.Services;
 // so no service above this interface needs to know about Identity types.
 public interface IIdentityAccountService
 {
-    // Creates a login for the email. Uses the given password, or generates a temporary one when null.
+    // Creates a login for the email. With a password, the login can sign in at once (used for the
+    // bootstrap admin). With null, the login has no password until the person sets one from the link.
     Task<Result<IssuedAccount>> CreateAccountAsync(
         string email,
         string? password = null,
         CancellationToken cancellationToken = default
     );
 
-    // Replaces the password with a new temporary one, for an admin reset.
-    Task<Result<IssuedAccount>> ResetTemporaryPasswordAsync(
+    // Creates the one-time token used in the set-password link. Its lifetime is set in the API.
+    Task<Result<string>> GeneratePasswordSetTokenAsync(
+        string identityUserId,
+        CancellationToken cancellationToken = default
+    );
+
+    // Checks the token, saves the new password and clears the must-change flag.
+    Task<Result> SetPasswordAsync(
+        string identityUserId,
+        string token,
+        string newPassword,
+        CancellationToken cancellationToken = default
+    );
+
+    // Used on an admin reset: removes the current password, so only the new link can set one.
+    Task<Result> ClearPasswordAsync(
         string identityUserId,
         CancellationToken cancellationToken = default
     );
@@ -40,15 +55,15 @@ public interface IIdentityAccountService
         CancellationToken cancellationToken = default
     );
 
-    // Used to roll back a new login when the employee row cannot be saved.
+    // Used to roll back a new login when the employee row or the email cannot be saved.
     Task<Result> DeleteAccountAsync(
         string identityUserId,
         CancellationToken cancellationToken = default
     );
 }
 
-// The login ID and the password the admin hands over.
-public sealed record IssuedAccount(string IdentityUserId, string TemporaryPassword);
+// The login ID, and the password if one was given. TemporaryPassword is null when no password was set.
+public sealed record IssuedAccount(string IdentityUserId, string? TemporaryPassword);
 
-// The login ID, plus whether the person must replace their temporary password first.
+// The login ID, plus whether the person must replace their password first.
 public sealed record SignInCheck(string IdentityUserId, bool MustChangePassword);

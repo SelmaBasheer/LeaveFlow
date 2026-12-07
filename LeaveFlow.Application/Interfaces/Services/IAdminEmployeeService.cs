@@ -9,8 +9,7 @@ public interface IAdminEmployeeService
         CancellationToken cancellationToken = default
     );
 
-    // Returns the new employee with a temporary password, shown to the admin once.
-    Task<Result<RegisteredEmployeeResponse>> RegisterAsync(
+    Task<Result<AdminEmployeeResponse>> RegisterAsync(
         SaveEmployeeRequest request,
         CancellationToken cancellationToken = default
     );
@@ -21,9 +20,6 @@ public interface IAdminEmployeeService
         CancellationToken cancellationToken = default
     );
 
-    // Gives the person a new temporary password, shown to the admin once.
-    Task<Result<TemporaryPasswordResponse>> ResetPasswordAsync(
-        int employeeId,
-        CancellationToken cancellationToken = default
-    );
+    // Removes the current password and emails a new set-password link.
+    Task<Result> ResetPasswordAsync(int employeeId, CancellationToken cancellationToken = default);
 }

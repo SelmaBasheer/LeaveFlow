@@ -17,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<ILeaveReportService, LeaveReportService>();
         services.AddScoped<ILeaveStatusService, LeaveStatusService>();
         services.AddScoped<IAdminBootstrapService, AdminBootstrapService>();
+        services.AddScoped<IPasswordSetLinkService, PasswordSetLinkService>();
+        services.AddScoped<IPasswordSetService, PasswordSetService>();
 
         return services;
     }

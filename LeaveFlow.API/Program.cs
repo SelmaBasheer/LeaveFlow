@@ -6,6 +6,7 @@ using LeaveFlow.API.Services;
 using LeaveFlow.Application;
 using LeaveFlow.Application.Interfaces.Services;
 using LeaveFlow.Infrastructure;
+using LeaveFlow.Infrastructure.Configuration;
 using LeaveFlow.Infrastructure.Identity;
 using Scalar.AspNetCore;
 
@@ -16,8 +17,15 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 
 // Services
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.Configure<EmailOptions>(
+    builder.Configuration.GetSection(EmailOptions.SectionName)
+);
+builder.Services.Configure<FrontendOptions>(
+    builder.Configuration.GetSection(FrontendOptions.SectionName)
+);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddPasswordSetLinks();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

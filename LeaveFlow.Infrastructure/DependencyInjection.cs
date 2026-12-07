@@ -1,5 +1,6 @@
 using LeaveFlow.Application.Interfaces.Repositories;
 using LeaveFlow.Application.Interfaces.Services;
+using LeaveFlow.Infrastructure.Email;
 using LeaveFlow.Infrastructure.Identity;
 using LeaveFlow.Infrastructure.Persistence;
 using LeaveFlow.Infrastructure.Repositories;
@@ -47,6 +48,12 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(provider =>
             provider.GetRequiredService<LeaveFlowDbContext>()
         );
+
+        services.AddHttpClient<IEmailSender, BrevoEmailSender>(client =>
+            client.BaseAddress = new Uri("https://api.brevo.com/")
+        );
+
+        services.AddScoped<IFrontendLinkBuilder, FrontendLinkBuilder>();
 
         return services;
     }

@@ -15,18 +15,21 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
     private readonly ICurrentUserService _currentUserService;
     private readonly IEmployeeRepository _employeeRepository;
     private readonly IIdentityAccountService _identityAccountService;
+    private readonly IPasswordSetLinkService _passwordSetLinkService;
     private readonly IUnitOfWork _unitOfWork;
 
     public AdminEmployeeService(
         ICurrentUserService currentUserService,
         IEmployeeRepository employeeRepository,
         IIdentityAccountService identityAccountService,
+        IPasswordSetLinkService passwordSetLinkService,
         IUnitOfWork unitOfWork
     )
     {
         _currentUserService = currentUserService;
         _employeeRepository = employeeRepository;
         _identityAccountService = identityAccountService;
+        _passwordSetLinkService = passwordSetLinkService;
         _unitOfWork = unitOfWork;
     }
 
@@ -48,16 +51,16 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
         return Result<IReadOnlyList<AdminEmployeeResponse>>.Success(response);
     }
 
-    // Order: cheap checks first, then the login, then the employee row.
-    // If the employee row cannot be saved, the new login is deleted so nothing is left half-created.
-    public async Task<Result<RegisteredEmployeeResponse>> RegisterAsync(
+    // Order: cheap checks first, then the login, then the link, then the employee row.
+    // If anything after the login fails, the login is deleted so nothing is left half-created.
+    public async Task<Result<AdminEmployeeResponse>> RegisterAsync(
         SaveEmployeeRequest request,
         CancellationToken cancellationToken = default
     )
     {
         if (!IsAdmin())
         {
-            return Result<RegisteredEmployeeResponse>.Failure(
+            return Result<AdminEmployeeResponse>.Failure(
                 AuthenticationErrors.InsufficientPermissions
             );
         }
@@ -66,9 +69,7 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
 
         if (await _employeeRepository.ExistsByEmailAsync(email, null, cancellationToken))
         {
-            return Result<RegisteredEmployeeResponse>.Failure(
-                EmployeeErrors.EmailAlreadyRegistered
-            );
+            return Result<AdminEmployeeResponse>.Failure(EmployeeErrors.EmailAlreadyRegistered);
         }
 
         var managerValidation = await ValidateManagerAsync(
@@ -79,7 +80,7 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
 
         if (managerValidation.IsFailure)
         {
-            return Result<RegisteredEmployeeResponse>.Failure(managerValidation.Error);
+            return Result<AdminEmployeeResponse>.Failure(managerValidation.Error);
         }
 
         var accountResult = await _identityAccountService.CreateAccountAsync(
@@ -90,32 +91,43 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
 
         if (accountResult.IsFailure)
         {
-            return Result<RegisteredEmployeeResponse>.Failure(accountResult.Error);
+            return Result<AdminEmployeeResponse>.Failure(accountResult.Error);
         }
 
-        var account = accountResult.Value;
+        var identityUserId = accountResult.Value.IdentityUserId;
 
         var employeeResult = Employee.Register(
             request.FirstName,
             request.LastName,
             email,
             request.Role,
-            account.IdentityUserId,
+            identityUserId,
             request.ManagerId
         );
 
         if (employeeResult.IsFailure)
         {
-            // Invalid details: remove the login that was just created.
-            await _identityAccountService.DeleteAccountAsync(
-                account.IdentityUserId,
-                cancellationToken
-            );
+            await _identityAccountService.DeleteAccountAsync(identityUserId, cancellationToken);
 
-            return Result<RegisteredEmployeeResponse>.Failure(employeeResult.Error);
+            return Result<AdminEmployeeResponse>.Failure(employeeResult.Error);
         }
 
         var employee = employeeResult.Value;
+
+        var linkResult = await _passwordSetLinkService.SendAsync(
+            identityUserId,
+            employee.Email,
+            employee.FirstName,
+            cancellationToken
+        );
+
+        if (linkResult.IsFailure)
+        {
+            // No email means the person cannot set a password, so the login is removed.
+            await _identityAccountService.DeleteAccountAsync(identityUserId, cancellationToken);
+
+            return Result<AdminEmployeeResponse>.Failure(linkResult.Error);
+        }
 
         await _employeeRepository.AddAsync(employee, cancellationToken);
 
@@ -125,10 +137,7 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
         }
         catch
         {
-            await _identityAccountService.DeleteAccountAsync(
-                account.IdentityUserId,
-                cancellationToken
-            );
+            await _identityAccountService.DeleteAccountAsync(identityUserId, cancellationToken);
             throw;
         }
 
@@ -136,10 +145,8 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
         var saved = await _employeeRepository.GetByIdAsync(employee.Id, cancellationToken);
 
         return saved is null
-            ? Result<RegisteredEmployeeResponse>.Failure(EmployeeErrors.NotFound)
-            : Result<RegisteredEmployeeResponse>.Success(
-                new RegisteredEmployeeResponse(MapToResponse(saved), account.TemporaryPassword)
-            );
+            ? Result<AdminEmployeeResponse>.Failure(EmployeeErrors.NotFound)
+            : Result<AdminEmployeeResponse>.Success(MapToResponse(saved));
     }
 
     public async Task<Result> UpdateAsync(
@@ -227,37 +234,39 @@ public sealed class AdminEmployeeService : IAdminEmployeeService
         return Result.Success();
     }
 
-    public async Task<Result<TemporaryPasswordResponse>> ResetPasswordAsync(
+    // Removes the current password and emails a fresh link. The old password stops working at once.
+    public async Task<Result> ResetPasswordAsync(
         int employeeId,
         CancellationToken cancellationToken = default
     )
     {
         if (!IsAdmin())
         {
-            return Result<TemporaryPasswordResponse>.Failure(
-                AuthenticationErrors.InsufficientPermissions
-            );
+            return Result.Failure(AuthenticationErrors.InsufficientPermissions);
         }
 
         var employee = await _employeeRepository.GetByIdAsync(employeeId, cancellationToken);
 
         if (employee is null)
         {
-            return Result<TemporaryPasswordResponse>.Failure(EmployeeErrors.NotFound);
+            return Result.Failure(EmployeeErrors.NotFound);
         }
 
-        var accountResult = await _identityAccountService.ResetTemporaryPasswordAsync(
+        var clearResult = await _identityAccountService.ClearPasswordAsync(
             employee.IdentityUserId,
             cancellationToken
         );
 
-        if (accountResult.IsFailure)
+        if (clearResult.IsFailure)
         {
-            return Result<TemporaryPasswordResponse>.Failure(accountResult.Error);
+            return clearResult;
         }
 
-        return Result<TemporaryPasswordResponse>.Success(
-            new TemporaryPasswordResponse(accountResult.Value.TemporaryPassword)
+        return await _passwordSetLinkService.SendAsync(
+            employee.IdentityUserId,
+            employee.Email,
+            employee.FirstName,
+            cancellationToken
         );
     }
 
