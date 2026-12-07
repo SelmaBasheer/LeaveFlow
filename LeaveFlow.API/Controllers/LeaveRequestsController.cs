@@ -19,8 +19,9 @@ public sealed class LeaveRequestsController : ControllerBase
         _leaveRequestService = leaveRequestService;
     }
 
+    // Employees and managers both apply for leave.
     [HttpPost]
-    [Authorize(Roles = RoleConstants.Employee)]
+    [Authorize(Roles = $"{RoleConstants.Employee},{RoleConstants.Manager}")]
     public async Task<IActionResult> Apply(
         [FromBody] CreateLeaveRequest request,
         CancellationToken cancellationToken
@@ -32,7 +33,7 @@ public sealed class LeaveRequestsController : ControllerBase
     }
 
     [HttpGet("me")]
-    [Authorize(Roles = RoleConstants.Employee)]
+    [Authorize(Roles = $"{RoleConstants.Employee},{RoleConstants.Manager}")]
     public async Task<IActionResult> GetMyRequests(CancellationToken cancellationToken)
     {
         var result = await _leaveRequestService.GetMyRequestsAsync(cancellationToken);
@@ -40,8 +41,9 @@ public sealed class LeaveRequestsController : ControllerBase
         return result.ToActionResult();
     }
 
+    // Managers see their direct reports. Admins also see requests from top-level managers.
     [HttpGet("team")]
-    [Authorize(Roles = RoleConstants.Manager)]
+    [Authorize(Roles = $"{RoleConstants.Manager},{RoleConstants.Admin}")]
     public async Task<IActionResult> GetTeamRequests(CancellationToken cancellationToken)
     {
         var result = await _leaveRequestService.GetTeamRequestsAsync(cancellationToken);
@@ -50,7 +52,7 @@ public sealed class LeaveRequestsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/approve")]
-    [Authorize(Roles = RoleConstants.Manager)]
+    [Authorize(Roles = $"{RoleConstants.Manager},{RoleConstants.Admin}")]
     public async Task<IActionResult> Approve(int id, CancellationToken cancellationToken)
     {
         var result = await _leaveRequestService.ApproveAsync(id, cancellationToken);
@@ -59,7 +61,7 @@ public sealed class LeaveRequestsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/reject")]
-    [Authorize(Roles = RoleConstants.Manager)]
+    [Authorize(Roles = $"{RoleConstants.Manager},{RoleConstants.Admin}")]
     public async Task<IActionResult> Reject(int id, CancellationToken cancellationToken)
     {
         var result = await _leaveRequestService.RejectAsync(id, cancellationToken);

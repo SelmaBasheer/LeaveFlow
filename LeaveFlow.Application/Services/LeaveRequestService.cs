@@ -51,7 +51,7 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result<LeaveRequestResponse>.Failure(employeeResult.Error);
         }
 
-        if (!_currentUserService.IsInRole(RoleConstants.Employee))
+        if (!IsEmployeeOrManager())
         {
             return Result<LeaveRequestResponse>.Failure(
                 AuthenticationErrors.InsufficientPermissions
@@ -100,6 +100,18 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result<LeaveRequestResponse>.Failure(LeaveRequestErrors.OverlappingLeave);
         }
 
+        var limitResult = await CheckLeaveLimitsAsync(
+            employee.Id,
+            leaveType,
+            leaveRequestResult.Value,
+            cancellationToken
+        );
+
+        if (limitResult.IsFailure)
+        {
+            return Result<LeaveRequestResponse>.Failure(limitResult.Error);
+        }
+
         var leaveRequest = leaveRequestResult.Value;
 
         await _leaveRequestRepository.AddAsync(leaveRequest, cancellationToken);
@@ -141,7 +153,7 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result<IReadOnlyList<LeaveRequestResponse>>.Failure(employeeResult.Error);
         }
 
-        if (!_currentUserService.IsInRole(RoleConstants.Employee))
+        if (!IsEmployeeOrManager())
         {
             return Result<IReadOnlyList<LeaveRequestResponse>>.Failure(
                 AuthenticationErrors.InsufficientPermissions
@@ -160,6 +172,8 @@ public sealed class LeaveRequestService : ILeaveRequestService
         return Result<IReadOnlyList<LeaveRequestResponse>>.Success(response);
     }
 
+    // A manager sees requests from their direct reports. An admin also sees requests from
+    // managers who report to nobody, because the admin approves those.
     public async Task<Result<IReadOnlyList<LeaveRequestResponse>>> GetTeamRequestsAsync(
         CancellationToken cancellationToken = default
     )
@@ -173,19 +187,23 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result<IReadOnlyList<LeaveRequestResponse>>.Failure(employeeResult.Error);
         }
 
-        if (!_currentUserService.IsInRole(RoleConstants.Manager))
+        if (!IsManagerOrAdmin())
         {
             return Result<IReadOnlyList<LeaveRequestResponse>>.Failure(
                 AuthenticationErrors.InsufficientPermissions
             );
         }
 
-        var manager = employeeResult.Value;
+        var reviewer = employeeResult.Value;
 
-        var leaveRequests = await _leaveRequestRepository.GetByManagerIdAsync(
-            manager.Id,
-            cancellationToken
-        );
+        var leaveRequests = (
+            await _leaveRequestRepository.GetByManagerIdAsync(reviewer.Id, cancellationToken)
+        ).ToList();
+
+        if (_currentUserService.IsInRole(RoleConstants.Admin))
+        {
+            leaveRequests.AddRange(await GetTopManagerRequestsAsync(cancellationToken));
+        }
 
         var response = leaveRequests.Select(MapToResponse).ToList();
 
@@ -208,6 +226,48 @@ public sealed class LeaveRequestService : ILeaveRequestService
         return ReviewAsync(leaveRequestId, LeaveStatus.Rejected, cancellationToken);
     }
 
+    // Checks the per-stretch maximum first, then the yearly entitlement.
+    // Rejected requests do not count, so a person can apply again after a rejection.
+    private async Task<Result> CheckLeaveLimitsAsync(
+        int employeeId,
+        LeaveType leaveType,
+        LeaveRequest leaveRequest,
+        CancellationToken cancellationToken
+    )
+    {
+        if (leaveType.MaxConsecutiveDays is int maxDays && leaveRequest.TotalDays > maxDays)
+        {
+            return Result.Failure(LeaveLimitErrors.TooManyConsecutiveDays(maxDays));
+        }
+
+        if (leaveType.AnnualEntitlement is not int entitlement)
+        {
+            return Result.Success();
+        }
+
+        var existing = await _leaveRequestRepository.GetByEmployeeIdAsync(
+            employeeId,
+            cancellationToken
+        );
+
+        var usedThisYear = existing
+            .Where(request =>
+                request.LeaveTypeId == leaveType.Id
+                && request.StartDate.Year == leaveRequest.StartDate.Year
+                && request.Status != LeaveStatus.Rejected
+            )
+            .Sum(request => request.TotalDays);
+
+        var remainingDays = Math.Max(0, entitlement - usedThisYear);
+
+        if (leaveRequest.TotalDays > remainingDays)
+        {
+            return Result.Failure(LeaveLimitErrors.ExceedsAnnualEntitlement(remainingDays));
+        }
+
+        return Result.Success();
+    }
+
     private async Task<Result> ReviewAsync(
         int leaveRequestId,
         LeaveStatus status,
@@ -223,12 +283,12 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result.Failure(employeeResult.Error);
         }
 
-        if (!_currentUserService.IsInRole(RoleConstants.Manager))
+        if (!IsManagerOrAdmin())
         {
             return Result.Failure(AuthenticationErrors.InsufficientPermissions);
         }
 
-        var manager = employeeResult.Value;
+        var reviewer = employeeResult.Value;
 
         var leaveRequest = await _leaveRequestRepository.GetByIdAsync(
             leaveRequestId,
@@ -240,7 +300,7 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result.Failure(LeaveRequestErrors.NotFound);
         }
 
-        if (leaveRequest.EmployeeId == manager.Id)
+        if (leaveRequest.EmployeeId == reviewer.Id)
         {
             return Result.Failure(LeaveRequestErrors.SelfApproval);
         }
@@ -255,15 +315,15 @@ public sealed class LeaveRequestService : ILeaveRequestService
             return Result.Failure(EmployeeErrors.NotFound);
         }
 
-        if (employee.ManagerId != manager.Id)
+        if (!CanReview(reviewer, employee))
         {
             return Result.Failure(LeaveRequestErrors.UnauthorizedReviewer);
         }
 
         var reviewResult = status switch
         {
-            LeaveStatus.Approved => leaveRequest.Approve(manager.Id),
-            LeaveStatus.Rejected => leaveRequest.Reject(manager.Id),
+            LeaveStatus.Approved => leaveRequest.Approve(reviewer.Id),
+            LeaveStatus.Rejected => leaveRequest.Reject(reviewer.Id),
             _ => throw new ArgumentOutOfRangeException(nameof(status)),
         };
 
@@ -275,6 +335,54 @@ public sealed class LeaveRequestService : ILeaveRequestService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
+    }
+
+    // A manager reviews their direct reports. An admin reviews managers who report to nobody.
+    private bool CanReview(Employee reviewer, Employee employee)
+    {
+        if (employee.ManagerId == reviewer.Id)
+        {
+            return true;
+        }
+
+        return _currentUserService.IsInRole(RoleConstants.Admin)
+            && employee.ManagerId is null
+            && employee.Role == EmployeeRole.Manager;
+    }
+
+    // Requests from managers who report to nobody, for the admin to approve.
+    private async Task<List<LeaveRequest>> GetTopManagerRequestsAsync(
+        CancellationToken cancellationToken
+    )
+    {
+        var employees = await _employeeRepository.GetAllAsync(cancellationToken);
+
+        var topManagers = employees.Where(employee =>
+            employee.ManagerId is null && employee.Role == EmployeeRole.Manager
+        );
+
+        var requests = new List<LeaveRequest>();
+
+        foreach (var manager in topManagers)
+        {
+            requests.AddRange(
+                await _leaveRequestRepository.GetByEmployeeIdAsync(manager.Id, cancellationToken)
+            );
+        }
+
+        return requests;
+    }
+
+    private bool IsEmployeeOrManager()
+    {
+        return _currentUserService.IsInRole(RoleConstants.Employee)
+            || _currentUserService.IsInRole(RoleConstants.Manager);
+    }
+
+    private bool IsManagerOrAdmin()
+    {
+        return _currentUserService.IsInRole(RoleConstants.Manager)
+            || _currentUserService.IsInRole(RoleConstants.Admin);
     }
 
     private static LeaveRequestResponse MapToResponse(LeaveRequest leaveRequest)
