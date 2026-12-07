@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import PasswordInput from '../components/ui/PasswordInput';
 
 export default function LoginPage() {
     const { isAuthenticated, login } = useAuth();
@@ -60,13 +61,11 @@ export default function LoginPage() {
 
                 <label className="block text-sm text-slate-700">
                     Password
-                    <input
-                        type="password"
+                    <PasswordInput
                         required
                         autoComplete="current-password"
                         value={password}
                         onChange={(event) => setPassword(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                     />
                 </label>
 

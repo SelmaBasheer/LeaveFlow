@@ -5,6 +5,7 @@ import {
   Users,
   CalendarCheck,
   ChartNoAxesCombined,
+  UserPlus,
 } from 'lucide-react';
 
 import { ROLES } from './roles';
@@ -43,5 +44,12 @@ export const NAVIGATION_ITEMS = [
     label: 'Reports',
     path: '/reports',
     icon: ChartNoAxesCombined,
+    roles: [ROLES.EMPLOYEE, ROLES.MANAGER],
+  },
+  {
+    label: 'People',
+    path: '/people',
+    icon: UserPlus,
+    roles: [ROLES.ADMIN],
   },
 ];

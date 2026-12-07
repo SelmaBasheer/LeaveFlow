@@ -3,6 +3,7 @@ import ProtectedRoute from './ProtectedRoute';
 import DashboardLayout from '../layouts/DashboardLayout';
 import DashboardPage from '../pages/DashboardPage';
 import LoginPage from '../pages/LoginPage';
+import SetPasswordPage from '../pages/SetPasswordPage';
 import ChangePasswordPage from '../pages/ChangePasswordPage';
 import UnauthorizedPage from '../pages/UnauthorizedPage';
 import ApplyLeavePage from '../pages/ApplyLeavePage';
@@ -10,12 +11,14 @@ import MyLeavesPage from '../pages/MyLeavesPage';
 import TeamLeavesPage from '../pages/TeamLeavesPage';
 import TeamMembersPage from '../pages/TeamMembersPage';
 import ReportsPage from '../pages/ReportsPage';
+import PeoplePage from '../pages/PeoplePage';
 import { ROLES } from '../constants/roles';
 
 export default function AppRoutes() {
     return (
         <Routes>
             <Route path="login" element={<LoginPage />} />
+            <Route path="set-password" element={<SetPasswordPage />} />
 
             <Route element={<ProtectedRoute />}>
                 <Route path="change-password" element={<ChangePasswordPage />} />
@@ -31,6 +34,10 @@ export default function AppRoutes() {
                     <Route element={<ProtectedRoute allowedRoles={[ROLES.MANAGER]} />}>
                         <Route path="team-leaves" element={<TeamLeavesPage />} />
                         <Route path="team-members" element={<TeamMembersPage />} />
+                    </Route>
+
+                    <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
+                        <Route path="people" element={<PeoplePage />} />
                     </Route>
 
                     <Route path="reports" element={<ReportsPage />} />

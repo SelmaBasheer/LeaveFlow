@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import PasswordInput from '../components/ui/PasswordInput';
 
 export default function ChangePasswordPage() {
     const { changePassword } = useAuth();
@@ -46,37 +47,31 @@ export default function ChangePasswordPage() {
 
                 <label className="block text-sm text-slate-700">
                     Current password
-                    <input
-                        type="password"
+                    <PasswordInput
                         required
                         autoComplete="current-password"
                         value={currentPassword}
                         onChange={(event) => setCurrentPassword(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                     />
                 </label>
 
                 <label className="block text-sm text-slate-700">
                     New password
-                    <input
-                        type="password"
+                    <PasswordInput
                         required
                         autoComplete="new-password"
                         value={newPassword}
                         onChange={(event) => setNewPassword(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                     />
                 </label>
 
                 <label className="block text-sm text-slate-700">
                     Confirm new password
-                    <input
-                        type="password"
+                    <PasswordInput
                         required
                         autoComplete="new-password"
                         value={confirmPassword}
                         onChange={(event) => setConfirmPassword(event.target.value)}
-                        className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
                     />
                 </label>
 

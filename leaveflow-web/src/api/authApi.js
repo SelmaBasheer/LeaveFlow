@@ -8,3 +8,7 @@ export async function login(email, password) {
 export async function changePassword(currentPassword, newPassword) {
     await axiosInstance.post('/auth/change-password', { currentPassword, newPassword });
 }
+
+export async function setPassword({ email, token, newPassword }) {
+    await axiosInstance.post('/auth/set-password', { email, token, newPassword });
+}

@@ -20,9 +20,10 @@ axiosInstance.interceptors.request.use((config) => {
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isLoginCall = error.config?.url?.endsWith('/auth/login');
+    const url = error.config?.url ?? '';
+    const isAuthCall = url.endsWith('/auth/login') || url.endsWith('/auth/set-password');
 
-    if (error.response?.status === 401 && !isLoginCall) {
+    if (error.response?.status === 401 && !isAuthCall) {
       clearSession();
       window.location.assign('/login');
     }
