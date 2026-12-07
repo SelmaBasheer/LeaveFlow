@@ -19,6 +19,10 @@ public static class DependencyInjection
         services.AddScoped<IAdminBootstrapService, AdminBootstrapService>();
         services.AddScoped<IPasswordSetLinkService, PasswordSetLinkService>();
         services.AddScoped<IPasswordSetService, PasswordSetService>();
+        services.AddScoped<ILeaveBalanceService, LeaveBalanceService>();
+        services.AddScoped<ILeaveBalanceService, LeaveBalanceService>();
+        services.AddScoped<ICalendarService, CalendarService>();
+        services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
         return services;
     }
